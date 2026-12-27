@@ -1,4 +1,4 @@
-@font-face{font-family:Bravura;src:url('vendor/bravura/bravura.woff2') format('woff2');font-display:block}
+@font-face{font-family:Bravura;src:url('vendor/bravura/puya-notation.woff2') format('woff2'),url('vendor/bravura/bravura.woff2') format('woff2');font-display:block}
 :root{font-family:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#25253b;background:#f6f7fc;--muted:#73768d;--line:#e6e7f1;--pur:#7057df;--lilac:#f0edff;--green:#149974;--red:#e65c6e;font-size:15px;line-height:1.55}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -22,7 +22,18 @@ nav{gap:38px;height:100%}
 .navitem{position:relative;height:100%;color:#65687d;font-size:16px;gap:9px;padding:0 5px}
 .navitem.active{color:var(--pur);font-weight:650}
 .navitem.active:after{content:'';position:absolute;bottom:0;height:3px;background:var(--pur);border-radius:5px 5px 0 0;inset-inline:3px}
-#actions{justify-self:end;gap:12px}
+.utilities{display:flex;align-items:center;justify-self:end;gap:10px}
+#actions{gap:12px}
+#bankStatus{font-size:12px;line-height:1.6;color:#66529f;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bankBar,.scoreLoad{appearance:none;display:block;width:100%;height:4px;border:0;border-radius:6px;overflow:hidden;background:#ebe7ff;accent-color:var(--pur)}
+#bankBar::-webkit-progress-bar{background:#ebe7ff}
+#bankBar::-webkit-progress-value{background:var(--pur);transition:width .2s}
+#bankRetry{color:#623ec6;text-decoration:underline;min-height:30px}
+.scoreLoad{width:min(210px,70%);height:5px;margin:10px auto 0;appearance:auto}
+@media(min-width:721px) and (max-width:950px),(orientation:landscape) and (max-height:540px){
+  .utilities{gap:5px}
+  #bankStatus{font-size:10px}
+}
 .ib{width:38px;height:38px;border-radius:50%;color:#52556e}
 #actions .ib{border:1px solid var(--line)}
 .ib:hover,.chip:hover,.tool:hover,.btn:hover{background:#f5f3ff;color:#6044cf}

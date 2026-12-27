@@ -1,28 +1,112 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="opening">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f8fc">
 <title>谱芽 · 钢琴识谱练习</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script defer src="vendor/fflate/umd/index.js"></script>
-<script defer src="vendor/opensheetmusicdisplay.min.js"></script>
-<script defer src="music.js"></script>
-<script defer src="piano-bank.js"></script>
-<script defer src="piano.js"></script>
+<script id="preloadFont">
+if(/^https?:$/.test(location.protocol)){
+  const font=document.createElement('link');
+  font.rel='preload';font.as='font';font.type='font/woff2';font.crossOrigin='anonymous';
+  font.href='vendor/bravura/puya-notation.woff2';
+  document.head.append(font)
+}
+</script>
+<style>
+.opening body{margin:0;background:#f7f8fc}
+.opening body>:not(#startup){visibility:hidden}
+#startup{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#fff,#f3f2ff);color:#26253c;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+#startup[hidden]{display:none}
+#startup section{width:min(272px,75vw);text-align:center}
+#startup h1{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 30px;font-size:31px;letter-spacing:.05em}
+#startup p{display:flex;justify-content:space-between;color:#62617d;margin:12px 0;font-size:14px}
+#startup output{color:#6046ce;font-variant-numeric:tabular-nums}
+#startup progress{display:block;appearance:none;width:100%;height:7px;overflow:hidden;border:0;border-radius:7px;background:#e6e3f7;accent-color:#7557e4}
+#startup progress::-webkit-progress-bar{background:#e6e3f7}
+#startup progress::-webkit-progress-value{background:linear-gradient(90deg,#a183ff,#684bd7);border-radius:7px;transition:width .2s}
+#startup button{font:inherit;cursor:pointer;padding:7px 22px;border:0;border-radius:10px;background:#694fce;color:white}
+</style>
+<script>
+// Count completed resources, not elapsed time. Keep this independent of the main stylesheet.
+const startup=(()=>{
+  let loaded=0,failed=false,slow;
+  const el=id=>document.getElementById(id);
+  function report(){
+    if(!el('startup')||failed)return;
+    const bar=el('bootBar'),count=document.querySelectorAll('script[defer]').length+3;
+    bar.max=count;bar.value=1+loaded;
+    el('bootPercent').textContent=Math.round(100*bar.value/count)+'%';
+  }
+  function fail(){
+    failed=true;clearTimeout(slow);
+    if(!el('startup'))return;
+    el('bootText').textContent='加载失败，请检查网络后重试';
+    el('bootRetry').hidden=false
+  }
+  document.addEventListener('load',e=>{if(e.target.defer){loaded++;report()}},true);
+  window.addEventListener('error',e=>{
+    if(document.documentElement.classList.contains('opening')&&(e.target.defer||e.target.id==='mainStyle'||e.error))fail()
+  },true);
+  function show(){
+    if(failed)return fail();
+    report();
+    slow=setTimeout(()=>{
+      el('bootText').textContent='加载较慢，可以继续等待';
+      el('bootRetry').hidden=false
+    },12000)
+  }
+  async function start(render){
+    const css=el('mainStyle');
+    if(css&&css.media!=='all')await new Promise(resolve=>css.addEventListener('load',resolve,{once:true}));
+    if(failed)return;
+    loaded++;report();
+    el('bootText').textContent='正在准备五线谱';
+    try{
+      if(document.fonts)await document.fonts.load('72px Bravura','\ue050\ue062\ue0a4');
+      loaded++;report();
+      render();
+      clearTimeout(slow);
+      document.documentElement.classList.remove('opening');
+      el('startup').hidden=true
+    }catch(e){fail();console.error(e)}
+  }
+  return {show,start}
+})();
+</script>
+<link id="mainStyle" rel="stylesheet" href="style.css?v=3" media="print" fetchpriority="high" onload="this.media='all'">
+<script defer src="music.js?v=3"></script>
+<script defer src="piano-bank.js?v=3"></script>
+<script defer src="piano.js?v=3"></script>
 <script defer src="lessons.js"></script>
 <script defer src="take-score.js"></script>
 <script defer src="explore.js"></script>
 <script defer src="keys.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
+<div id="startup" role="status">
+  <section>
+    <h1><svg width="48" height="48" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="bootIcon" x2=".9" y2="1"><stop stop-color="#987afa"/><stop offset="1" stop-color="#6451dc"/></linearGradient></defs><rect width="44" height="44" rx="13" fill="url(#bootIcon)"/><path fill="white" d="M9 19q0-3 3-3h4v10h-1v8h-3q-3 0-3-3zM18 26h1V13h6v13h1v8h-8zM29 26h-1V16h4q3 0 3 3v12q0 3-3 3h-3z"/><path d="M23 12q1-7 11-6-1 7-11 6" fill="#dcffa8"/></svg>谱芽</h1>
+    <progress id="bootBar" aria-label="谱芽加载进度"></progress>
+    <p><span id="bootText">正在加载练习界面</span><output id="bootPercent"></output></p>
+    <button type="button" id="bootRetry" hidden onclick="location.reload()">重新加载</button>
+    <noscript>请启用 JavaScript 后重新打开谱芽。</noscript>
+  </section>
+</div>
+<script>startup.show()</script>
 <header><div class="shell bar">
 <button class="brand" data-do="daily"><img src="mark.svg" alt="" width="40" height="40">谱芽</button>
 <nav id="nav"></nav>
-<div id="actions"></div>
+<div class="utilities">
+  <div id="bankStatus" hidden>
+    <span id="bankText"></span>
+    <progress id="bankBar" aria-label="钢琴音源加载进度" max="30" value="0"></progress>
+    <button type="button" id="bankRetry" hidden>重试琴音</button>
+  </div>
+  <div id="actions"></div>
+</div>
 </div></header>
 <main class="shell" id="app"></main>
 <dialog id="modal"></dialog>

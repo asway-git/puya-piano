@@ -450,19 +450,20 @@ async function playSong(id){
   const token=requestNo;
   const song=state.songs[id]??={...songRecord(builtins.get(id).title),hand:builtins.get(id).hand};
   app.innerHTML=`<div class="row title songTitle">${ib('library','返回曲谱库','back')}<h1 class="grow">${esc(song.title)}</h1><select id="hand" aria-label="练习手">${Object.entries(hands).map(([v,l])=>`<option value="${v}">${l}练习</option>`).join('')}</select></div>
-  <section class="panel practice song"><div id="pHead">正在读取乐谱…</div><div class="scoreRow"><div id="sheetWrap"><div id="sheet"></div></div><aside id="livePanel"><small>刚才按下</small><div id="liveNote" aria-live="polite">—</div></aside></div>
+  <section class="panel practice song"><div id="pHead">正在读取乐谱…<progress class="scoreLoad" aria-label="正在读取乐谱"></progress></div><div class="scoreRow"><div id="sheetWrap"><div id="sheet"></div></div><aside id="livePanel"><small>刚才按下</small><div id="liveNote" aria-live="polite">—</div></aside></div>
   ${keyboardArea(id)}</section><div class="row bottom">${btn('prev','上一步','back','link')}<span id="where"></span>${btn('restart','重新开始','restart','link')}</div>`;
   try{
-    $('#hand').disabled=true;
+    $('#hand').disabled=true;$('[data-do="restart"]').disabled=true;
     const host=$('#sheet'),xml=await getScore(id);if(requestNo!==token)return;
     const music=song.kind==='take'?openTakeMusic(host.parentElement,parseTake(xml)):await openMusic(host,xml);if(requestNo!==token)return;
     player={id,song,music};
-    $('#hand').disabled=false;$('.previewSong').disabled=false;
+    $('#hand').disabled=false;$('.previewSong').disabled=false;$('[data-do="restart"]').disabled=false;
     $('#hand').onchange=e=>chooseHand(e.target.value);
     chooseHand(song.hand)
   }catch(e){
     if(requestNo!==token)return;
-    console.error(e);goto('library');toast('无法读取这份乐谱，请检查 MusicXML 内容。')
+    const missing=song.kind!=='take'&&!window.opensheetmusicdisplay;
+    goto('library');toast(missing?'曲谱组件加载失败，请联网后重新打开曲谱':'无法读取这份乐谱，请检查 MusicXML 内容。')
   }
 }
 function chooseHand(hand,reset=false){
@@ -700,4 +701,27 @@ window.addEventListener('resize',()=>{
     if(!lock)keyboard()
   },150)
 });
-goto('daily');if(!persist)toast('浏览器存储不可用，请在离开前导出备份');
+document.addEventListener('DOMContentLoaded',()=>startup.start(()=>{
+  goto('daily');
+  if(!persist)toast('浏览器存储不可用，请在离开前导出备份');
+  // Don't hold the browser's page load event open for the background sample bank.
+  bankProgress();
+  const warm=()=>warmPiano().then(prepareOffline);
+  if(document.readyState==='complete')warm();
+  else window.addEventListener('load',warm,{once:true})
+}));
+
+// Keep the development server uncached unless explicitly testing offline mode.
+async function prepareOffline(){
+  if(!$('#mainStyle')||!navigator.serviceWorker||
+    !(location.protocol==='https:'||location.search==='?offline=1'))return;
+  try{
+    const first=!navigator.serviceWorker.controller;
+    await navigator.serviceWorker.register('sw.js');
+    if(first){
+      const reg=await navigator.serviceWorker.ready;
+      const urls=performance.getEntriesByType('resource').map(r=>r.name);
+      reg.active.postMessage({type:'remember',urls:[location.href,...urls]})
+    }
+  }catch{ /* Private browsing can disable offline storage. */ }
+}

@@ -218,7 +218,7 @@ run(async p=>{
  assert.deepEqual(timed.slice(0,6).map(g=>g.t),[0,1000,2000,3000,4000,4500])
  assert.deepEqual(timed[0].ends,[1000,4000])
  assert.deepEqual(timed.at(-1).notes,[60,64,67,48])
- const compressed=await p.evaluate(()=>Array.from(fflate.zipSync({'score.musicxml':fflate.strToU8(sampleScore())})))
+ const compressed=require('../web/vendor/fflate/umd/index.js').zipSync({'score.musicxml':Buffer.from(xml)})
  await act('library')
  assert.equal(await p.locator('.piece .previewSong,.piece [data-do^="editTake:"]').count(),0)
  await p.locator('[data-do="open:demo"] strong').click()

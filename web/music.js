@@ -149,6 +149,7 @@ async function readScore(file){
   if(file.size>10_000_000)throw Error('乐谱文件不能超过 10 MB');
   let buf=new Uint8Array(await file.arrayBuffer());
   if(buf[0]===80&&buf[1]===75){
+    if(!window.fflate)await loadScript('vendor/fflate/umd/index.js');
     let size=0;
     const files=fflate.unzipSync(buf,{filter(f){
       if(!/\.(xml|musicxml)$/i.test(f.name))return false;
@@ -219,6 +220,8 @@ function scoreTimeline(steps,tempos){
 // OSMD's iterator handles the timeline, including repetitions and independent voices.
 async function openMusic(host,xml){
   const doc=prepareScore(xml);
+  if(!window.opensheetmusicdisplay)await loadScript('vendor/opensheetmusicdisplay.min.js','high');
+  if(!host.isConnected)return;
   const engine=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{
     autoResize:false,backend:'svg',drawTitle:false,drawSubtitle:false,drawComposer:false,
     drawCredits:false,drawPartNames:false,drawPartAbbreviations:false,drawLyrics:false,

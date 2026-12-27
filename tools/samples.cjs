@@ -32,4 +32,4 @@ for(const line of sfz.split('<region>').slice(1)){
  console.log(key,file,rate,peak.toFixed(3),Math.round(start*1000/rate)+'ms');
 }
 if(Object.keys(bank).length!==30)throw Error('Missing samples');
-fs.writeFileSync(path.join(__dirname,'../web/piano-bank.js'),'// FreePats Upright Piano KW, CC0 · https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW\nconst pianoBank='+JSON.stringify(bank)+';\n');
+require('./bank.cjs')(bank);
