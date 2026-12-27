@@ -13,7 +13,7 @@ const alteration=(f,letter)=>altered(f).includes(letter)?Math.sign(f):0;
 function nameOf(c){
   if(c.written==null)return pitchName(c.n,c.flat);
   const w=pitchName(c.written);
-  return w[0]+['♭','','♯'][c.n-c.written]+w.slice(1)
+  return w[0]+['♭','','♯'][c.n-c.written+1]+w.slice(1)
 }
 function keyCard(clef,written,fifths,mode){
   return {clef,written,fifths,mode,flat:fifths<0,n:written+alteration(fifths,pitchName(written)[0])}
@@ -43,40 +43,51 @@ function makeCards(config){
   }
   return out
 }
-function staff(c,played=null,compact=false){
-  const bass=c.clef==='F',cls=played?(played.n===c.n?'correct':'compare'):'';
-  function pos(note){
-    const text=nameOf(note);
-    const step=7*Number(text.at(-1))+letters.indexOf(text[0])-(bass?18:30);
-    return {step,y:134-9*step}
-  }
-  const coords=[pos(c),...(played?[pos(played)]:[])];
-  const top=Math.min(compact?12:0,...coords.map(p=>p.y-44)),bot=Math.max(compact?183:196,...coords.map(p=>p.y+44));
-  const end=compact?235:365;
-  function draw(card,x,style){
-    const {step,y}=pos(card),down=step>=4;
-    let ledger='';
-    for(let i=step<0?-2:10;step<0?i>=step:i<=step;i+=step<0?-2:2)
-      ledger+='<path stroke="#35374e" stroke-width="1.75" d="M-21 '+(134-i*9)+'H21"/>';
-    const letter=nameOf(card)[0],change=card.n%12-natural[letters.indexOf(letter)];
-    const delta=change===-11?1:change===11?-1:change;
-    const sign=delta===alteration(c.fifths||0,letter)?'':['&#xe260;','&#xe261;','&#xe262;'][delta+1];
-    return `<g class="glyph ${style}" transform="translate(${x} 0)" fill="currentColor">
-      ${ledger}<text x="-11.8" y="${y}">&#xe0a4;</text>
-      ${sign?`<text x="-41" y="${y}">${sign}</text>`:''}
-      <path stroke="currentColor" stroke-width="2.3" d="${down?'M-10.6 '+(y+2)+'v61':'M10.5 '+(y-2)+'v-61'}"/></g>`
-  }
+function staffStep(note,clef){
+  const text=nameOf(note);
+  return 7*Number(text.at(-1))+letters.indexOf(text[0])-(clef==='F'?18:30)
+}
+// Exercises and scale diagrams use the same staff coordinates and written accidentals.
+function staffPosition(note,clef){
+  const step=staffStep(note,clef);
+  return {step,y:134-9*step}
+}
+function staffNote(card,x,style,reference=card){
+  const {step,y}=staffPosition(card,reference.clef),down=step>=4;
+  let ledger='';
+  for(let i=step<0?-2:10;step<0?i>=step:i<=step;i+=step<0?-2:2)
+    ledger+='<path stroke="#35374e" stroke-width="1.75" d="M-21 '+(134-i*9)+'H21"/>';
+  const letter=nameOf(card)[0],change=card.n%12-natural[letters.indexOf(letter)];
+  const delta=change===-11?1:change===11?-1:change;
+  const sign=!card.naturalSign&&delta===alteration(reference.fifths||0,letter)?'':['&#xe260;','&#xe261;','&#xe262;'][delta+1];
+  return `<g class="glyph ${style}" transform="translate(${x} 0)" fill="currentColor">
+    ${ledger}<text x="-11.8" y="${y}">&#xe0a4;</text>
+    ${sign?`<text x="${style==='scaleGlyph'?-34:-41}" y="${y}">${sign}</text>`:''}
+    <path stroke="currentColor" stroke-width="2.3" d="${down?'M-10.6 '+(y+2)+'v61':'M10.5 '+(y-2)+'v-61'}"/></g>`
+}
+function staffLines(c,end){
+  const bass=c.clef==='F';
   const positions=c.fifths>0?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1];
   const signature=positions.slice(0,Math.abs(c.fifths||0)).map((s,i)=>
     `<text x="${90+16*i}" y="${134-9*(s-(bass?2:0))}">${c.fifths>0?'&#xe262;':'&#xe260;'}</text>`).join('');
-  return `<svg class="staff ${cls}" viewBox="0 ${top} ${end+15} ${bot-top}" role="img" aria-label="${bass?'低':'高'}音谱号${signature?'，'+Math.abs(c.fifths)+'个'+(c.fifths>0?'升号':'降号'):''}${played?'，按下 '+nameOf(played):''}">
-  <g stroke="#35374e" stroke-width="1.75" stroke-linecap="round">
-  ${[62,80,98,116,134].map(y=>'<path d="M15 '+y+'H'+end+'"/>').join('')}<path d="M${end} 62V134"/></g>
-  <g font-family="Bravura" font-size="72" fill="#222438">
-    <text x="31" y="${bass?80:116}">${bass?'&#xe062;':'&#xe050;'}</text>
-    <g class="signature">${signature}</g>
-    ${draw(c,compact?165:225,cls==='correct'?'played':'target')}
-    ${cls==='compare'?draw(played,312,'played'):''}
+  return `<g stroke="#35374e" stroke-width="1.75" stroke-linecap="round">
+    ${[62,80,98,116,134].map(y=>'<path d="M15 '+y+'H'+end+'"/>').join('')}<path d="M${end} 62V134"/></g>
+    <g font-family="Bravura" font-size="72" fill="#222438">
+      <text x="31" y="${bass?80:116}">${bass?'&#xe062;':'&#xe050;'}</text>
+      <g class="signature">${signature}</g>
+    </g>`
+}
+function staff(c,played=null,compact=false,guidePosition=false){
+  const bass=c.clef==='F',cls=played?(played.n===c.n?'correct':'compare'):'';
+  const coords=[c,played].filter(Boolean).map(note=>staffPosition(note,c.clef));
+  const top=Math.min(compact?12:0,...coords.map(p=>p.y-44)),bot=Math.max(compact?183:196,...coords.map(p=>p.y+44));
+  const end=compact?235:365,guideHeight=coords[0].step%2?16:7;
+  return `<svg class="staff ${cls}" viewBox="0 ${top} ${end+15} ${bot-top}" role="img" aria-label="${bass?'低':'高'}音谱号${c.fifths?'，'+Math.abs(c.fifths)+'个'+(c.fifths>0?'升号':'降号'):''}${played?'，按下 '+nameOf(played):''}">
+  ${guidePosition?`<rect x="15" y="${coords[0].y-guideHeight/2}" width="${end-15}" height="${guideHeight}" rx="3" fill="#dcd4ff"/>`:''}
+  ${staffLines(c,end)}
+  <g font-family="Bravura" font-size="72">
+    ${staffNote(c,compact?165:225,cls==='correct'?'played':'target')}
+    ${cls==='compare'?staffNote(played,312,'played',c):''}
   </g></svg>`
 }
 // The original score remains untouched. In score mode, show a separate staff for the key played.
@@ -155,8 +166,7 @@ async function readScore(file){
   const title=(doc.querySelector('work-title, movement-title')?.textContent.trim()||file.name.replace(/\.[^.]*$/,'')).slice(0,90);
   return {xml,title}
 }
-// OSMD's iterator handles the timeline, including repetitions and independent voices.
-async function openMusic(host,xml){
+function prepareScore(xml){
   const doc=validateScore(xml);
   // Some exporters only write playback ties. Supply their matching engraving tags
   // so the renderer and the exercise iterator agree on which notes are held.
@@ -171,6 +181,44 @@ async function openMusic(host,xml){
       notation.appendChild(tied)
     }
   }
+  return doc
+}
+function pianoPitch(obj){
+  if(obj.isRest()||!obj.Pitch||obj.IsCueNote||obj.PrintObject===false)return;
+  if(obj.NoteTies?.some(t=>t.StartNote&&t.StartNote!==obj&&t.Type===opensheetmusicdisplay.TieTypes.SIMPLE))return;
+  const n=Math.round(69+12*Math.log2(obj.Pitch.Frequency/440));
+  if(n>=21&&n<=108)return n
+}
+// Reuse the rendered cursor's steps, including the selected hand and unfolded repeats.
+function scoreTimeline(steps,tempos){
+  function millis(time){
+    let lo=0,hi=tempos.length;
+    while(hi-lo>1){
+      const mid=(lo+hi)>>1;
+      if(tempos[mid].time<=time)lo=mid;else hi=mid
+    }
+    const segment=tempos[lo];
+    return segment.ms+(time-segment.time)*segment.rate
+  }
+  const groups=[];
+  for(const step of steps){
+    const {time}=step,t=millis(time);
+    if(!Number.isFinite(t)||t<groups.at(-1)?.t)throw Error('无法读取乐谱时间');
+    const pitches=new Map();
+    for(const {n,obj} of step.notes){
+      const tie=obj.NoteTies?.find(t=>t.StartNote===obj&&t.Type===opensheetmusicdisplay.TieTypes.SIMPLE);
+      const length=(tie?.Duration||obj.Length).RealValue;
+      if(length>0&&Number.isFinite(length))pitches.set(n,Math.max(time+length,pitches.get(n)||0))
+    }
+    if(pitches.size)groups.push({step,t,notes:[...pitches.keys()],ends:[...pitches.values()].map(millis)})
+  }
+  if(!groups.length)throw Error('没有可试听的钢琴音符');
+  return groups
+}
+
+// OSMD's iterator handles the timeline, including repetitions and independent voices.
+async function openMusic(host,xml){
+  const doc=prepareScore(xml);
   const engine=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{
     autoResize:false,backend:'svg',drawTitle:false,drawSubtitle:false,drawComposer:false,
     drawCredits:false,drawPartNames:false,drawPartAbbreviations:false,drawLyrics:false,
@@ -194,23 +242,28 @@ async function openMusic(host,xml){
     }
     clefs.push({...active})
   }
-  const cur=engine.cursor,events=[];
+  const cur=engine.cursor,events=[],tempos=[];
   cur.hide();cur.reset();
   let tick=0;
   while(!cur.Iterator.EndReached&&tick<65000){
     const measure=cur.Iterator.CurrentMeasureIndex;
+    // OSMD uses whole notes. Include changes during rests and held notes.
+    const time=cur.Iterator.CurrentEnrolledTimestamp.RealValue,bpm=cur.Iterator.CurrentBpm;
+    const rate=240000/(bpm>0?bpm:100),prevTempo=tempos.at(-1);
+    if(rate!==prevTempo?.rate){
+      const ms=prevTempo?prevTempo.ms+(time-prevTempo.time)*prevTempo.rate:0;
+      tempos.push({time,rate,ms})
+    }
     const notes=[];
     for(const obj of cur.NotesUnderCursor()){
-      if(obj.isRest()||!obj.Pitch||obj.IsCueNote||obj.PrintObject===false)continue;
-      if(obj.NoteTies?.some(t=>t.StartNote&&t.StartNote!==obj&&t.Type===opensheetmusicdisplay.TieTypes.SIMPLE))continue;
-      const n=Math.round(69+12*Math.log2(obj.Pitch.Frequency/440));
-      if(!(n>=21&&n<=108))continue;
+      const n=pianoPitch(obj);
+      if(n==null)continue;
       const s=engine.Sheet.Staves.indexOf(obj.ParentStaff)+1||1;
       const clef=clefs[measure]?.[s]||(s>1?'F':'G');
       const hand=engine.Sheet.Staves.length===1?(clef==='F'?'left':'right'):(s===1?'right':'left');
       notes.push({n,clef,hand,flat:obj.Pitch.AccidentalHalfTones<0,obj});
     }
-    if(notes.length)events.push({tick,measure,notes});
+    if(notes.length)events.push({tick,measure,notes,time});
     cur.next();tick++;
   }
   if(tick>=65000||!events.length)throw Error('没有可练习的钢琴音符，或乐谱过长');
@@ -228,6 +281,7 @@ async function openMusic(host,xml){
     if(b.bottom>a.bottom-12||b.top<a.top+12)box.scrollTop+=(b.top+b.bottom-a.top-a.bottom)/2;
     if(b.left<a.left+16||b.right>a.right-16)box.scrollLeft+=(b.left+b.right-a.left-a.right)/2;
   }
-  return {engine,events,mark,resize(e){fit();engine.render();pos=0;engine.cursor.hide();engine.cursor.reset();prev=[];mark(e)}}
+  return {engine,events,mark,timeline:steps=>scoreTimeline(steps,tempos),
+    resize(e){fit();engine.render();pos=0;engine.cursor.hide();engine.cursor.reset();prev=[];mark(e)}}
 }
 

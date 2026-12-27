@@ -22,6 +22,7 @@ function unsavedTake(){
   return take.length&&(!takeSource()||JSON.stringify(take)!==takeBinding.raw)
 }
 function editTake(id){
+  stopReplay();
   if(unsavedTake()){
     if(takeBinding?.id===id)return goto('explore');
     popup('自由探索中有未保存的内容',`<p>打开其他曲谱会替换当前弹奏。可以先返回自由探索保存。</p>
@@ -360,51 +361,107 @@ function resetTouches(){
   fingers.clear()
 }
 window.addEventListener('blur',resetTouches);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTouches()});
-function stopReplay(){
-  lastPress=null;
-  if(!replay)return;
-  cancelAnimationFrame(replay.frame);
-  for(const src of replay.sources)src.stop();
-  replay=null;
-  takeControls();takeStatus()
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){resetTouches();if(replay?.id)stopReplay()}
+});
+// Keep practice selections, grading and the editor draft independent of preview.
+function startSongPreview(run){
+  const msg=$('#msg');
+  run.restore={text:msg.textContent,kind:msg.className,live:$('#livePanel').innerHTML,
+    head:$('#pHead').innerHTML,where:$('#where').textContent};
+  $('.previewSong').setAttribute('aria-pressed','true');
+  $('.previewSong').innerHTML=icon('stop')+'停止';
+  message('准备试听…')
 }
-async function replayTake(){
-  if(replay)return stopReplay();
-  if(!take.length)return;
-  resetTouches();silence();lastPress=null;
-  const run=replay={sources:[]};
-  takeControls();
+function showSongPreview(run,step,index,total){
+  run.step=step;
+  player.music.mark(step);
+  keyboard();
+  const names=[...new Set(step.notes.map(nameOf))];
+  $('#livePanel small').textContent='当前音符';
+  const live=$('#liveNote');
+  live.className='ok';
+  live.innerHTML=(names.length===1?staff(step.notes[0],step.notes[0],true):'')+
+    '<strong>'+names.join(' · ')+'</strong>';
+  $('#pHead').innerHTML=`<div class="progress"><span class="num"><b>${index+1}</b> / ${total}</span><div class="track"><i style="width:${(index+1)*100/total}%"></i></div><span>试听中</span></div>`;
+  $('#where').textContent='第 '+(step.measure+1)+(player.song.kind==='take'?' 组 · ':' 小节 · ')+hands[player.song.hand];
+  message('按琴键可停止试听')
+}
+function endSongPreview({restore}){
+  $('.previewSong').setAttribute('aria-pressed','false');
+  $('.previewSong').innerHTML=icon('play')+'试听';
+  $('#livePanel').innerHTML=restore.live;
+  $('#pHead').innerHTML=restore.head;
+  $('#where').textContent=restore.where;
+  if(player.index<player.steps.length){
+    player.music.mark(player.steps[player.index]);keyboard()
+  }else $('#kb').replaceChildren();
+  message(restore.text,restore.kind)
+}
+function stopReplay(){
+  if(view==='explore')lastPress=null;
+  const run=replay;
+  if(!run)return;
+  replay=null;
+  cancelAnimationFrame(run.frame);
+  for(const src of run.sources)src.stop();
+  if(run.id)endSongPreview(run);
+  else{takeControls();takeStatus()}
+}
+async function replayPiano(){
+  if(replay){stopReplay();return}
+  const song=view==='song'&&player;
+  if(!song&&(view!=='explore'||!take.length))return;
+  if(song&&lock&&song.index<song.steps.length){clearTimeout(advance);songStep()}
+  silence();
+  const run=replay={id:song?.id,sources:[]},score=song&&song.song.kind!=='take';
+  if(song)startSongPreview(run);
+  else{resetTouches();lastPress=null;takeControls()}
   try{
     initPiano();
     await ac.resume();
-    const groups=take.slice();
-    const buffers=await Promise.all(groups.flatMap(({notes})=>notes.map(n=>sampleBuffer(Math.round(n/3)*3))));
     if(run!==replay)return;
-    const start=ac.currentTime+.04,prior=new Map();
-    let index=0;
-    for(const {notes,t} of groups){
-      const at=start+(t-take[0].t)/1000;
-      for(const n of notes){
-        const v=pianoVoice(n,buffers[index++],at,notes.length);
-        if(prior.has(n))quiet(prior.get(n),at);
-        prior.set(n,v);run.sources.push(v.src)
-      }
+    const groups=song?song.music.timeline(song.steps):take.slice();
+    const root=n=>Math.round(n/3)*3;
+    const roots=new Set(groups.flatMap(g=>g.notes.map(root)));
+    const buffers=new Map(await Promise.all([...roots].map(async n=>[n,await sampleBuffer(n)])));
+    if(run!==replay)return;
+    const start=ac.currentTime+.04,prior=new Map(),origin=groups[0].t;
+    const end=score?groups.reduce((last,g)=>Math.max(last,...g.ends),0)+160:groups.at(-1).t+1600;
+    let next=0,i=0;
+    function schedule({notes,t,ends}){
+      const at=start+(t-origin)/1000;
+      notes.forEach((n,j)=>{
+        const release=ends?at+Math.max(.04,(ends[j]-t)/1000-.02):undefined;
+        const prev=prior.get(n);
+        if(prev&&(prev.release==null||prev.release>at))quiet(prev,at);
+        const v=pianoVoice(n,buffers.get(root(n)),at,notes.length,release);
+        prior.set(n,v);run.sources.push(v.src);
+        if(score)v.src.onended=()=>{
+          run.sources.splice(run.sources.indexOf(v.src),1);
+          if(prior.get(n)===v)prior.delete(n)
+        }
+      })
     }
-    let i=0;
     function frame(){
       if(run!==replay)return;
-      const elapsed=(ac.currentTime-start)*1000+take[0].t;
+      const elapsed=(ac.currentTime-start)*1000+origin;
+      if(elapsed>=end){stopReplay();return}
+      // Imported scores can contain thousands of notes. Only queue the next second.
+      while(next<groups.length&&(!score||groups[next].t<=elapsed+1000))schedule(groups[next++]);
       while(i<groups.length&&groups[i].t<=elapsed){
-        takeFocus=i;displayNotes(groups[i].notes);
-        markStrike(i,i===0);takeStatus();
-        message('回放中 · '+(++i)+' / '+groups.length+' 次')
+        if(song)showSongPreview(run,groups[i].step,i,groups.length);
+        else{
+          takeFocus=i;displayNotes(groups[i].notes);
+          markStrike(i,i===0);takeStatus();
+          message('回放中 · '+(i+1)+' / '+groups.length+' 次')
+        }
+        i++
       }
-      if(elapsed>=take.at(-1).t+1600){stopReplay();return}
       run.frame=requestAnimationFrame(frame)
     }
     frame()
-  }catch(e){if(run===replay){stopReplay();toast('无法回放，请检查浏览器的声音权限')}}
+  }catch{if(run===replay){stopReplay();toast(song?'无法试听，请检查曲谱内容和声音权限':'无法回放，请检查浏览器的声音权限')}}
 }
 function clearTake(){
   takeBinding=null;

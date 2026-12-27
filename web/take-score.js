@@ -124,7 +124,8 @@ function openTakeMusic(host,entries){
     }
   };
   render();
-  return {events,mark,resize(step){render();mark(step)}}
+  const timeline=steps=>steps.map(step=>({step,t:entries[step.measure].t,notes:step.notes.map(c=>c.n)}));
+  return {events,mark,timeline,resize(step){render();mark(step)}}
 }
 function bindTakeScore(){
   const host=$('#takeScore');

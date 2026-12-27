@@ -73,6 +73,7 @@ function save(){
   catch{persist=false;toast('浏览器无法保存进度，请导出备份')}
 }
 function popup(title,body){
+  if(view==='song')stopReplay();
   modal.innerHTML=`<div class="row"><h2>${title}</h2>${ib('close','关闭','x')}</div>${body}`;
   if(!modal.open)modal.showModal()
 }
@@ -166,12 +167,14 @@ function progress(num,total,yes,no){
   <span title="首次答对" class="yes">${icon('check',15)}</span>${yes}<span class="no" title="需复习">${icon('x',15)}</span>${no}</div></div>`
 }
 function topDaily(){
-  return `<div class="row title"><div class="group"><h1>${round?.review?'到期复习':'日常练习'}</h1>
+  return `<div class="row title dailyTitle"><div class="group"><h1>${round?.review?'到期复习':'日常练习'}</h1>
     ${round?.review?'':btn('config',levels[state.cfg.level]+icon('down',14),'','chip')}</div>
-    ${btn('config','练习设置','sliders')}</div>`
+    <div class="group dailyActions">${btn('guide','识谱教程','book')}${btn('config','练习设置','sliders')}</div></div>`
 }
-function keyboardArea(){
-  return `<div class="keyboardArea"><div class="row tools"><div class="group">${btn('listen','听音','ear','tool')}${btn('hint','提示','bulb','tool')}</div>
+function keyboardArea(songId){
+  const songTools=songId?btn('previewSong','试听','play','tool previewSong','aria-pressed="false" disabled')+
+    (state.songs[songId].kind==='take'?btn('editTake:'+songId,'继续编辑','pencil','tool'):''):'';
+  return `<div class="keyboardArea"><div class="row tools"><div class="group">${btn('listen',view==='lesson'?'听目标音':'听音','ear','tool')}${btn('hint','提示','bulb','tool')}${songTools}</div>
     <div id="msg" role="status"></div>${toggle('显示音名','labels',state.labels)}</div>
     <div id="kb"></div></div>`
 }
@@ -186,7 +189,7 @@ function daily(){
     ${staff(c)}
     <div class="playedInfo" aria-live="polite"></div>
     </div>${keyPrompt(c)}${keyboardArea()}</section>
-    <div class="row bottom">${btn('guide','识谱教程','book','link')}${btn('restart','重新开始','restart','link')}</div>`;
+    <div class="row bottom dailyBottom">${btn('restart','重新开始','restart','link')}</div>`;
   resetInput();
   if(c.mode){
     if(round.keyOK)setKeyAnswer(c);
@@ -208,9 +211,12 @@ function message(t,kind=''){
 }
 function keyboard(){
   const kb=$('#kb');if(!kb)return;
-  const notes=current().map(x=>x.n);if(!notes.length)return;
+  const preview=view==='song'&&replay?.step;
+  const cards=preview?preview.notes:current(),notes=cards.map(x=>x.n);if(!notes.length)return;
   const min=Math.min(...notes),max=Math.max(...notes);
-  const free=view==='explore';
+  const free=view==='explore',lesson=view==='lesson',demo=lesson&&lessonPlayback;
+  const guided=lesson&&(currentPage().guided||currentExample().follow);
+  const spellings=lesson?cards.concat(currentExample().notes):cards;
   const landscape=matchMedia('(orientation:landscape) and (max-height:540px)').matches;
   const full=free||landscape;
   const compact=window.innerWidth<640;
@@ -220,13 +226,13 @@ function keyboard(){
   }
   if(view==='song'){
     lo=player.low;hi=player.high
-  }else if(view==='lesson'||view==='explore'){
-    if(compact&&view==='lesson'){lo=min<60?48:60;hi=lo+12}
-  }else if(compact&&!round.review&&state.cfg.low>=60&&state.cfg.high<=72){lo=60;hi=72}
-  else if(compact&&!round.review&&state.cfg.low>=48&&state.cfg.high<=60){lo=48;hi=60}
+  }else if(lesson){
+    [lo,hi]=lessonRange(compact)
+  }else if(!free&&compact&&!round.review&&state.cfg.low>=60&&state.cfg.high<=72){lo=60;hi=72}
+  else if(!free&&compact&&!round.review&&state.cfg.low>=48&&state.cfg.high<=60){lo=48;hi=60}
   if(full){
     lo=21;hi=108
-  }else if(min<lo||max>hi||!compact&&hi-lo>38||compact&&hi-lo>24){
+  }else if(!preview&&(min<lo||max>hi||!compact&&hi-lo>38||compact&&hi-lo>24)){
     const base=Math.min(96,12*Math.floor(min/12));
     lo=Math.max(21,base-(compact?0:12));hi=Math.min(108,Math.max(base+12,12*Math.ceil(max/12)));
     if(!compact&&hi-lo<24)hi=Math.min(108,lo+24);
@@ -236,20 +242,31 @@ function keyboard(){
   const keys=Array.from({length:hi-lo+1},(_,i)=>lo+i);
   const whites=keys.filter(n=>!isBlack(n)).length;
   let idx=0;
-  const minWidth=free?26:landscape?23:compact&&whites>10&&whites<=15?Math.max(21,Math.floor(kb.clientWidth/whites)):compact?31:29;
+  const minWidth=free?26:landscape?23:preview&&compact?22:compact&&lesson?Math.max(21,Math.floor((kb.clientWidth-4)/whites)):
+    compact&&whites>10&&whites<=15?Math.max(21,Math.floor(kb.clientWidth/whites)):compact?31:29;
   kb.innerHTML=`<div class="board${full?' full':''}" style="--w:${100/whites}%;min-width:${whites*minWidth+4}px">${keys.map(n=>{
-    const black=isBlack(n),on=selected.has(n),show=(helped||wrong||view==='lesson'&&lessonIndex<3)&&!(view==='daily'&&current()[0].mode&&!round.keyOK)&&notes.includes(n)&&!on;
-    const label=state.labels||show||on?pitchName(n,!!current().find(x=>x.n===n)?.flat):n%12===0||n===21?pitchName(n):'';
+    const black=isBlack(n),on=preview?notes.includes(n):demo?demo.note?.n===n:selected.has(n);
+    const show=!preview&&!demo&&(helped||wrong||guided)&&!(view==='daily'&&cards[0].mode&&!round.keyOK)&&notes.includes(n)&&!on;
+    const spelling=demo?.note?.n===n?demo.note:spellings.find(c=>c.n===n);
+    const name=pitchName(n,!!spelling?.flat);
+    const label=state.labels||show||on||n%12===0||n===21?name:'';
     const x=idx-(black?.306:0);if(!black)idx++;
-    return `<button data-key="${n}" class="key ${black?'black':'white'} ${show?'lit':''} ${on?'hit':''} ${n===60?'middle':''}" aria-label="${pitchName(n)}" style="left:${100*x/whites}%"><span>${label}</span></button>`
+    return `<button data-key="${n}" class="key ${black?'black':'white'} ${show?'lit':''} ${on?'hit':''} ${n===60?'middle':''}" aria-label="${name}" style="left:${100*x/whites}%"><span>${label}</span></button>`
   }).join('')}</div>`;
   if(free){setupOverview(kb);return}
   if(kb.scrollWidth>kb.clientWidth){
-    const n=notes.find(n=>!selected.has(n))||min;
+    const n=demo?.note?.n??notes.find(n=>!selected.has(n))??min;
     const position=n=>kb.querySelector('[data-key="'+n+'"]').offsetLeft;
+    if(preview){
+      // Keep a stable keyboard until the next note or chord leaves the viewport.
+      const left=position(min),right=position(max)+kb.querySelector('[data-key="'+max+'"]').offsetWidth;
+      if(left<kb.scrollLeft||right>kb.scrollLeft+kb.clientWidth)kb.scrollLeft=(left+right-kb.clientWidth)/2;
+      return
+    }
     if(landscape){
       // Keep the same reference keys visible until the exercise needs a different register.
-      const left=position(min)-12,right=position(max)+36;
+      const [low,high]=lesson?lessonRange(true):[min,max];
+      const left=position(low)-12,right=position(high)+36;
       const center=position(60)+11-kb.clientWidth/2;
       kb.scrollLeft=right-left>kb.clientWidth?position(n)-kb.clientWidth/2:
         Math.min(left,Math.max(right-kb.clientWidth,center))
@@ -257,15 +274,19 @@ function keyboard(){
   }
 }
 function hint(){
-  if(lock||!current().length)return;helped=true;
+  if(view==='song')stopReplay();
+  if(lock||!current().length)return;
+  stopLessonDemo();helped=true;
   if(view==='daily'){round.hint=true;save()}
   else if(player){player.hint=true;saveSong()}
   if(view==='daily'&&current()[0].mode&&!round.keyOK)return keyHint(current()[0]);
   keyboard();message('提示 · '+current().map(nameOf).join('  +  '),'warning')
 }
 function press(n){
+  if(view==='song'&&replay){stopReplay();soundNotes([n]);return}
   if(lock||!$('#kb'))return;
   if(view==='explore')return captureNote(n);
+  if(view==='lesson'){stopLessonDemo();soundNotes([n]);lessonPress(n);return}
   const cards=current(),target=cards.find(c=>c.n===n),keys=new Set(cards.map(x=>x.n));
   if(!keys.size)return;
   soundNotes([n]);
@@ -276,7 +297,6 @@ function press(n){
     message('请先选择调名','warning');return
   }
   showPlayed(n,cards);
-  if(view==='lesson'){lessonPress(n,cards[0]);return}
   const el=$('[data-key="'+n+'"]');
   if(el)el.querySelector('span').textContent=pitchName(n,!!target?.flat);
   if(!target){
@@ -399,10 +419,11 @@ function library(){
     ${items.map(([id,s])=>{
       const h=s.positions[s.hand];
       const own=s.kind==='take';
-      return `<div class="row piece${own?' ownPiece':''}"><div class="pieceArt">${icon(own?'pencil':'music',25)}</div><div class="grow"><h3>${esc(s.title)}</h3>
-      <small>${own?'自编 · ':id==='elise'?'贝多芬 · ':builtins.has(id)?'内置示例 · ':''}${!h?'未开始':h.idx>=h.len?'已完成':hands[s.hand]+' · 第 '+(h.bar+1)+(own?' 组':' 小节')+' · '+Math.floor(h.idx/h.len*100)+'%'}</small></div>
-      ${own?btn('editTake:'+id,'继续编辑','pencil','btn'):''}
-      ${btn('open:'+id,h&&h.idx<h.len?'继续练习':'开始练习','play','btn')}${builtins.has(id)?'':ib('remove:'+id,'移除曲谱','trash')}</div>`
+      return `<div class="row piece${own?' ownPiece':''}"><button type="button" class="openPiece" data-do="open:${id}">
+      <span class="pieceArt">${icon(own?'pencil':'music',25)}</span><span class="grow"><strong>${esc(s.title)}</strong>
+      <small>${own?'自编 · ':id==='elise'?'贝多芬 · ':builtins.has(id)?'内置示例 · ':''}${!h?'未开始':h.idx>=h.len?'已完成':hands[s.hand]+' · 第 '+(h.bar+1)+(own?' 组':' 小节')+' · '+Math.floor(h.idx/h.len*100)+'%'}</small>
+      </span>${icon('right')}</button>
+      ${builtins.has(id)?'':ib('remove:'+id,'移除曲谱','trash')}</div>`
     }).join('')}</section>`;
   const drop=$('#drop');
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');
@@ -425,18 +446,18 @@ function saveSong(){
   song.updated=Date.now();save()
 }
 async function playSong(id){
-  leave();view='song';header();
+  leave();view='song';header();window.scrollTo(0,0);
   const token=requestNo;
   const song=state.songs[id]??={...songRecord(builtins.get(id).title),hand:builtins.get(id).hand};
   app.innerHTML=`<div class="row title songTitle">${ib('library','返回曲谱库','back')}<h1 class="grow">${esc(song.title)}</h1><select id="hand" aria-label="练习手">${Object.entries(hands).map(([v,l])=>`<option value="${v}">${l}练习</option>`).join('')}</select></div>
   <section class="panel practice song"><div id="pHead">正在读取乐谱…</div><div class="scoreRow"><div id="sheetWrap"><div id="sheet"></div></div><aside id="livePanel"><small>刚才按下</small><div id="liveNote" aria-live="polite">—</div></aside></div>
-  ${keyboardArea()}</section><div class="row bottom">${btn('prev','上一步','back','link')}<span id="where"></span>${btn('restart','重新开始','restart','link')}</div>`;
+  ${keyboardArea(id)}</section><div class="row bottom">${btn('prev','上一步','back','link')}<span id="where"></span>${btn('restart','重新开始','restart','link')}</div>`;
   try{
     $('#hand').disabled=true;
     const host=$('#sheet'),xml=await getScore(id);if(requestNo!==token)return;
     const music=song.kind==='take'?openTakeMusic(host.parentElement,parseTake(xml)):await openMusic(host,xml);if(requestNo!==token)return;
     player={id,song,music};
-    $('#hand').disabled=false;
+    $('#hand').disabled=false;$('.previewSong').disabled=false;
     $('#hand').onchange=e=>chooseHand(e.target.value);
     chooseHand(song.hand)
   }catch(e){
@@ -445,6 +466,7 @@ async function playSong(id){
   }
 }
 function chooseHand(hand,reset=false){
+  stopReplay();
   clearTimeout(advance);
   const {song,music}=player;
   const steps=music.events.map(e=>({...e,notes:e.notes.filter(n=>hand==='both'||n.hand===hand)})).filter(e=>e.notes.length);
@@ -595,6 +617,8 @@ async function commitRestore(){
 function leave(){
   clearTimeout(advance);clearTimeout(toastTimer);$('#toast').classList.remove('on');
   if(view==='explore'){resetTouches();stopReplay();silence()}
+  if(view==='song')stopReplay();
+  if(view==='lesson'){stopLessonDemo();silence()}
   requestNo++;modal.close();lock=false;
   player?.music.engine?.clear();player=null
 }
@@ -613,14 +637,14 @@ const actions={
   library:()=>goto('library'),stats:()=>goto('stats'),settings,guide,config,backup,
   close:()=>modal.close(),hint,clearHistory,confirmClearHistory,
   importHistory:()=>$('#historyFile').click(),confirmHistory,
-  sound:()=>{state.sound=!state.sound;if(!state.sound){stopReplay();silence()}save();header();if(modal.open)settings();else toast(state.sound?'琴键声音已开启':'琴键声音已关闭')},
+  sound:()=>{state.sound=!state.sound;if(!state.sound){stopReplay();stopLessonDemo();silence()}save();header();if(modal.open)settings();else toast(state.sound?'琴键声音已开启':'琴键声音已关闭')},
   labels:()=>{state.labels=!state.labels;save();$$('[data-do="labels"]').forEach(b=>b.setAttribute('aria-checked',state.labels));if(!lock)keyboard()},
-  listen:()=>{if(!lock)soundNotes(current().map(c=>c.n),true)},
+  listen:()=>{if(view==='song')stopReplay();stopLessonDemo();if(!lock)soundNotes(current().map(c=>c.n),true)},
   restart:()=>confirmBox('重新开始练习','将从头开始，已记录的学习数据会保留。','again','重新开始'),
   again:()=>{modal.close();if(view==='song'&&player)chooseHand(player.song.hand,true);else{newRound();goto('daily')}},
-  lastLesson:()=>startLesson(Math.max(lessonIndex-1,0)),
-  nextLesson:()=>startLesson(Math.min(lessonIndex+1,lessons.length-1)),
-  explore:()=>goto('explore'),replay:replayTake,answerKey,
+  lastLesson:()=>turnLesson(-1),nextLesson:()=>turnLesson(1),
+  lessonDemo:()=>playLessonDemo(),lessonTone:playLessonDemo,
+  explore:()=>goto('explore'),replay:replayPiano,previewSong:replayPiano,answerKey,
   clearTake:()=>takeSource()&&unsavedTake()
     ?confirmBox('新建曲谱？','当前修改尚未保存。新建后，曲谱库里仍会保留上次保存的版本。','confirmNewTake','放弃修改并新建')
     :clearTake(),
@@ -628,7 +652,7 @@ const actions={
   saveTake:()=>saveTakeDialog(),editTake,loadTake,saveCopy:()=>saveTakeDialog(true),
   cancelEdit,insertBefore:()=>chooseInsert('before'),insertAfter:()=>chooseInsert('after'),deleteNote,undoTakeEdit,
   returnDaily:()=>goto('daily'),
-  prev:()=>{if(!player||!player.index)return;clearTimeout(advance);player.index--;player.miss=player.hint=false;saveSong();songStep()},
+  prev:()=>{stopReplay();if(!player||!player.index)return;clearTimeout(advance);player.index--;player.miss=player.hint=false;saveSong();songStep()},
   review:()=>{if(round&&!round.review&&round.idx<round.list.length)state.paused=round;newRound(true);goto('daily')},
   import:()=>$('#file').click(),restore:()=>$('#restore').click(),confirmRestore:commitRestore,
   open:playSong,remove:id=>confirmBox('移除曲谱','将移除《'+esc(state.songs[id].title)+'》及其跟谱进度，日常复习记录将保留。','delete:'+id,'确认移除'),
@@ -671,7 +695,7 @@ let resizeTimer;
 window.addEventListener('resize',()=>{
   clearTimeout(resizeTimer);
   resizeTimer=setTimeout(()=>{
-    if(player&&player.index<player.steps.length)player.music.resize(player.steps[player.index]);
+    if(player&&player.index<player.steps.length)player.music.resize(replay?.step||player.steps[player.index]);
     if(view==='explore')drawTake();
     if(!lock)keyboard()
   },150)

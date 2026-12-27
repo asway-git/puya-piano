@@ -31,6 +31,19 @@ nav{gap:38px;height:100%}
 .chip{font-size:14px;background:#eae6ff;color:#634bce;border-radius:8px;padding:4px 10px;gap:5px;font-weight:600}
 .btn,.primary,.tool,.choice,select{border:1px solid #dedfeb;background:white;font-weight:550;font-size:14px;border-radius:11px;min-height:40px;padding:8px 16px;color:#45485f;box-shadow:0 2px 3px #23244604}
 .btn svg,.tool svg{color:#6651c8}
+.dailyTitle .dailyActions{gap:10px}
+.dailyBottom{justify-content:flex-end}
+@media(max-width:440px){
+  .dailyTitle,.dailyTitle .group,.dailyTitle .dailyActions{gap:6px}
+  .dailyTitle h1{font-size:20px}
+  .dailyTitle .dailyActions .btn{padding-inline:7px;gap:4px}
+  .dailyActions svg{width:16px}
+}
+@media(max-width:368px){
+  .dailyTitle h1{font-size:18px}
+  .dailyTitle .chip{padding-inline:5px}
+  .dailyActions svg{display:none}
+}
 .panel{border-radius:24px;border:1px solid #e5e5f0;background:#fff;box-shadow:0 10px 30px #43427709,0 2px 5px #3c365403;overflow:hidden}
 .practice{--pad:clamp(20px,3vw,38px)}
 .progress{padding:26px var(--pad) 0;gap:18px;font-size:15px;color:#888aa0;font-variant-numeric:tabular-nums;line-height:26px}
@@ -103,7 +116,14 @@ dialog input{accent-color:var(--pur);width:18px;height:18px}
 #drop p,.done p{margin:8px 0 5px}
 .list{margin:22px 0;padding:25px 30px}
 .list .link{color:var(--pur)}
-.piece{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.piece{border-top:1px solid var(--line)}
+.list>.row:first-child{padding-bottom:14px}
+.openPiece{flex:1;min-width:0;text-align:left;gap:16px;padding:16px 6px;border-radius:10px}
+.openPiece strong,.openPiece small{display:block;overflow:hidden;text-overflow:ellipsis}
+.openPiece strong{font-size:16px}
+.openPiece small{margin-top:3px;font-weight:400}
+.openPiece>svg{color:#928fa9}
+.openPiece:hover,.openPiece:focus-visible{color:var(--pur);background:#f8f7ff}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .metrics{grid-template-columns:repeat(4,1fr);gap:20px}
 .metrics .panel{padding:22px;color:var(--muted)}
@@ -142,8 +162,8 @@ h1{font-size:22px}h2{font-size:18px}.chip{font-size:13px;padding:3px 8px}
 .switch,.link,small,.bottom{font-size:13px}.switch{gap:6px}.switch i{width:34px;height:20px}.switch i:before{width:14px;height:14px}.switch[aria-checked=true] i:before{transform:translateX(14px)}
 .board{height:clamp(140px,22svh,205px);border-top-width:5px}.key{font-size:12px}.black{font-size:10px}
 .bottom{margin:9px 3px;flex-wrap:wrap}.metrics{grid-template-columns:repeat(2,1fr)}
-.list{padding:17px 14px}.list .row{gap:7px}.pieceArt{width:33px;height:39px;border-radius:8px}.pieceArt svg{width:18px}.piece h3{font-size:14px}
-.piece .ib{width:25px}.piece .btn{padding:6px 8px}.piece .btn svg{display:none}
+.list{padding:17px 14px 7px}.list .row{gap:7px}.pieceArt{width:38px;height:40px;border-radius:10px}.pieceArt svg{width:20px}
+.openPiece{gap:10px;padding:14px 2px}.openPiece strong{font-size:14px}
 .songTitle h1{font-size:17px}.songTitle{gap:5px}.songTitle select{font-size:13px}
 #sheetWrap{height:clamp(176px,28svh,280px);margin-inline:7px}
 dialog{padding:16px 18px 22px}dialog label{font-size:14px}dialog select{font-size:13px;padding:6px}.duo{gap:7px}
@@ -201,16 +221,6 @@ td,th{padding:10px 2px;font-size:13px}
 .launchLesson small{display:block;font-size:12px;font-weight:400;color:#736996;margin-top:2px}
 .launchLesson:hover{background:#eae6ff}
 .credit{font-size:12px;margin:20px 0 0}
-.lessonText{padding:20px var(--pad) 0}
-.lessonText p{margin-top:9px;line-height:1.8}
-.lessonMenu{position:relative;display:flex;gap:6px;align-items:center;color:#6451c9;border-radius:10px;white-space:nowrap;font-size:14px;padding:7px 10px;background:#f4f1ff}
-.lessonMenu select{position:absolute;inset:0;width:100%;opacity:0}
-.lessonMenu:focus-within{outline:2px solid var(--pur)}
-.lesson .scene{height:clamp(220px,29vh,310px)}
-.lesson .tag{top:4%}
-.lesson .tag .chip{min-height:28px;font-size:13px}
-.lesson .tag svg{width:14px}
-.lessonText h2{font-size:20px}
 .currentExplore{color:var(--pur)}
 .scoreRow{display:grid;grid-template-columns:minmax(0,1fr) 165px;align-items:center;padding-right:var(--pad)}
 #livePanel{text-align:center;background:#f8f7ff;border:1px solid #ebe9f9;border-radius:15px;padding:12px 0}
@@ -226,24 +236,10 @@ td,th{padding:10px 2px;font-size:13px}
   #liveNote .staff{height:58px}
   #liveNote strong{font-size:13px}
   .playedInfo{font-size:13px;bottom:6%}
-  .lessonText h2{font-size:16px}
-  .lessonMenu{font-size:12px;padding:6px 8px;gap:4px}
-  .lessonText{padding-top:10px}
-  .lessonText p{font-size:13px;line-height:1.6;margin-top:5px}
-  .lesson .scene{height:clamp(164px,22svh,208px)}
-  .lesson .scene .staff{height:65%}
-  .lesson .tag .chip{font-size:11px;min-height:22px;padding:1px 6px}
-  .lesson .tag{top:2%}
-  .lesson .playedInfo{bottom:3%}
-  .lesson+.bottom{gap:5px}
   .launchLesson{padding:10px 12px}
 }
 @media(max-height:540px) and (orientation:landscape){
-  .lesson .scene{height:145px}
   .playedInfo{bottom:2%}
-  .lessonText p{font-size:13px}
-  .lessonText{padding-top:6px}
-  .lesson .tag .chip{font-size:12px}
 }
 .keyQuiz,.keyOptions{display:flex;align-items:center;justify-content:center}
 .keyQuiz{min-height:50px;padding:8px var(--pad) 0;text-align:center}
@@ -274,8 +270,6 @@ td,th{padding:10px 2px;font-size:13px}
 }
 @media(max-width:375px){
   .navitem svg,.free .tool[data-do="clearTake"] svg{display:none}
-  .lessonText h2{font-size:15px}
-  .lessonText .row{gap:6px}
   .keyChoice{font-size:12px}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -343,9 +337,9 @@ td,th{padding:10px 2px;font-size:13px}
   .tools .switch i:before{width:14px;height:14px}
   .tools .switch[aria-checked=true] i:before{transform:translateX(14px)}
   .tools #msg{position:static;transform:none;order:0;flex:1;line-height:1.2;font-size:12px}
-  .scene,.practice:has(.keyQuiz) .scene,.lesson .scene{height:clamp(80px,calc(69dvh - 171px),174px)}
-  .scene .staff,.lesson .scene .staff{height:90%;width:46%}
-  .scene .tag,.lesson .tag{left:3%;top:12%;font-size:11px;letter-spacing:0}
+  .scene,.practice:has(.keyQuiz) .scene{height:clamp(80px,calc(69dvh - 171px),174px)}
+  .scene .staff{height:90%;width:46%}
+  .scene .tag{left:3%;top:12%;font-size:11px;letter-spacing:0}
   .playedInfo{font-size:12px;right:3%;bottom:18%;flex-direction:column;gap:4px}
   .playedInfo b+b:before{display:none}
   .practice:has(.keyQuiz){display:grid;grid-template-columns:52% 48%}
@@ -356,15 +350,6 @@ td,th{padding:10px 2px;font-size:13px}
   .practice:has(.keyQuiz) .playedInfo{font-size:10px;bottom:5%}
   .keyOptions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
   .keyChoice{min-height:31px;font-size:13px}.keyQuiz{padding:3px 10px;font-size:12px}
-  .lesson{display:grid;grid-template-columns:56% 44%}
-  .lesson .keyboardArea{grid-column:1/-1}
-  .lesson .scene{background:none}
-  .lesson .scene .staff{width:80%}
-  .lessonText{padding:5px 0 0 10px}
-  .lessonText p{margin-top:3px;font-size:12px;line-height:1.45}
-  .lessonText h2{font-size:14px}.lessonMenu{font-size:12px;padding:4px 8px}
-  .lesson .tag{left:auto;top:0}.lesson .scene .staff{height:77%;margin-top:7px}
-  .lesson .playedInfo{bottom:0;right:1%;font-size:11px}
   .bottom{margin:2px 3px}.bottom button{min-height:26px;padding-block:2px;font-size:12px}
   #sheetWrap{height:clamp(97px,calc(69dvh - 157px),190px);margin-block:0}
   .scoreRow{grid-template-columns:minmax(0,1fr) 96px}
@@ -394,8 +379,6 @@ td,th{padding:10px 2px;font-size:13px}
   .navitem{padding:0}nav{gap:12px}
   #app:has(.free) .title .group{gap:4px}
   #app:has(.free) .title .chip{font-size:11px}
-  .lessonText .row{gap:4px}
-  .lessonMenu svg{display:none}
 }
 @media(orientation:landscape) and (max-height:315px){
   .bar{height:33px}
@@ -405,10 +388,9 @@ td,th{padding:10px 2px;font-size:13px}
   #app:has(.free) .title{gap:0;top:4px}
   .free .board{height:max(77px,calc(100dvh - 176px))}
   .title{margin:1px 0}
-  .scene,.practice:has(.keyQuiz) .scene,.lesson .scene{height:74px}
+  .scene,.practice:has(.keyQuiz) .scene{height:74px}
   .board{height:81px}
   .board.full .black span{font-size:8px}
-  .lessonText p{font-size:11px}
 }
 /* Learning history */
 .statsTitle .historyActions{gap:10px}
@@ -517,7 +499,7 @@ td,th{padding:10px 2px;font-size:13px}
 }
 /* Editable pieces in the local library */
 .takeTitle .group,.takeTitle h1{min-width:0}
-.takeTitle h1,.piece h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.takeTitle h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .takeTitle .chip,.takeTitle .saveTake{flex:none}
 .takeTitle #takeStatus{margin-left:auto}
 #saveTakeForm label{padding-bottom:6px;border:0;font-weight:600}
@@ -530,6 +512,34 @@ td,th{padding:10px 2px;font-size:13px}
 .takePractice .strike:not(.current) rect{fill:transparent}
 .takePractice{overflow-anchor:none}
 .ownPiece .pieceArt{background:#e6f7f1;color:#178269}
+.song .tools #msg{position:static;transform:none;flex:1}
+.song .tools .group,.song .switch{flex:none}
+.song .tools .group{gap:6px}
+.previewSong svg{fill:currentColor}
+.previewSong[aria-pressed=true]{color:white;background:var(--pur);border-color:var(--pur)}
+.previewSong[aria-pressed=true] svg{color:white;fill:currentColor}
+#liveNote strong{max-height:100%;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:1000px){
+  .song .tools .tool{padding-inline:9px;gap:4px}
+}
+@media(max-width:820px) and (min-height:541px),(max-width:540px) and (orientation:portrait){
+  .song .tools{flex-wrap:wrap;gap:7px;padding-block:9px}
+  .song .tools #msg{order:-1;flex:0 0 100%;font-size:14px}
+}
+@media(max-width:520px),(orientation:landscape) and (max-height:540px) and (max-width:735px){
+  .song .tools .group{gap:4px}
+  .song .tools .tool{padding-inline:6px}
+  .song .tools .tool svg{display:none}
+}
+@media(max-width:390px){
+  .song .tools .tool{padding-inline:4px;font-size:12px}
+  .song .tools .switch{font-size:12px;gap:4px}
+}
+@media(max-width:350px){
+  .song .tools .switch{font-size:11px}
+  .song .tools .group{gap:2px}
+  .song .tools .tool{padding-inline:3px}
+}
 @media(max-width:720px),(orientation:landscape) and (max-height:540px){
   .takeTitle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
   .takeTitle .saveTake{grid-area:1/2}
@@ -543,13 +553,6 @@ td,th{padding:10px 2px;font-size:13px}
   .takeTitle .saveTake{min-height:32px}
 }
 @media(max-width:720px){
-  .list .ownPiece{display:grid;grid-template-columns:1fr 1fr auto;gap:10px 7px}
-  .ownPiece .pieceArt{display:none}
-  .ownPiece .grow{grid-column:1/3;min-width:0}
-  .ownPiece .ib{grid-column:3;grid-row:1}
-  .ownPiece .btn:last-of-type{grid-column:2}
-  .ownPiece .btn[data-do^="open:"]{grid-column:2/4}
-  .ownPiece .btn[data-do^="editTake:"]{color:var(--pur);background:#f8f6ff}
   #saveTakeForm .buttons{gap:6px;flex-wrap:wrap}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -560,6 +563,242 @@ td,th{padding:10px 2px;font-size:13px}
   #app .takeTitle #takeStatus{height:22px}
 }
 @media(max-width:350px){.takeTitle .saveTake svg{display:none}}
+
+/* Lessons share the practice piano. Only the explanation and example turn with the page. */
+.lessonMenu,.lessonHead,.lessonPager,.lessonDemo,.demoControls,.noteStrip{display:flex;align-items:center}
+.lessonMenu{position:relative;gap:6px;color:#5e47c2;border-radius:9px;white-space:nowrap;font-size:14px;padding:6px 10px;background:#eae6ff;font-weight:550}
+.lessonMenu select{position:absolute;inset:0;width:100%;min-height:0;opacity:0}
+.lessonMenu:focus-within{outline:2px solid var(--pur)}
+.lessonSpread{display:grid;grid-template-columns:53% 47%;touch-action:pan-y pinch-zoom;min-height:clamp(250px,32vh,316px)}
+.lessonText{padding:22px 0 22px var(--pad);align-self:center}
+.lessonHead{font-size:14px;gap:6px;color:#644ace}
+.lessonPager{gap:10px;color:#686980;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.lessonPager button{height:33px;border-radius:9px;color:#614ac3;background:#f2efff;gap:2px}
+.lessonPager button:not(:disabled):hover{background:#e6dfff}
+.lessonPager svg{width:16px}
+.lessonPager button{width:33px}.priorPage svg{transform:rotate(180deg)}
+.lessonText h2{font-size:22px;margin:10px 0 8px}
+.lessonText p{line-height:1.8;color:#54566f;text-wrap:pretty}
+.lessonText p+p{margin-top:6px}
+.lessonText b{font-weight:650;color:#453391}
+.lesson .scene{height:auto;background-image:linear-gradient(to right,white,transparent 25%),url('lake.svg');background-size:100% 100%,100% min(12vw,146px)}
+.lesson .scene .staff{width:78%;height:74%;position:absolute}
+.lesson .tag{top:8%;color:#62617e}
+.lesson .playedInfo{font-weight:650;bottom:6%;background:#ffffffca;border-radius:8px;padding:3px 10px}
+.lesson .playedInfo:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .pageForward,.pageBack{animation:turnPage .2s ease-out}
+  .pageBack{--slide:-35px}
+  @keyframes turnPage{from{transform:translateX(var(--slide,35px));opacity:.45}}
+}
+.lessonDemo{background:#f6f5fe;border-block:1px solid #eceaf9;gap:24px;padding:13px var(--pad);justify-content:center}
+.demoControls{gap:12px}
+.demoControls .primary,.demoControls select{min-height:38px;padding-block:6px}
+.demoControls .primary svg{fill:currentColor}
+.demoControls select{color:#494364;border-color:#dfdcef;padding-inline:9px}
+.noteStrip{flex:1;max-width:calc(135px * var(--notes));justify-content:space-between;position:relative}
+.demoStep{display:flex;align-items:center;justify-content:center;position:relative;flex:1}
+.demoStep:not(:last-child):before{content:'';position:absolute;inset-inline:50% -50%;top:50%;height:1px;background:#d7d3ea}
+.demoStep small{position:absolute;left:100%;white-space:nowrap;transform:translateX(-50%);color:#74728b;background:#f6f5fe;padding:0 4px;font-size:13px;z-index:1}
+.demoStep .semitone{font-weight:650;color:#087c61}
+.tone{position:relative;background:#fff;border:1px solid #ded9f2;min-width:44px;border-radius:10px;height:36px;font:600 15px 'Segoe UI',sans-serif;color:#4f4775;z-index:1;transition:none}
+.tone:hover{border-color:#9080dc}
+.lessonDemo:not(.playing) .tone[aria-current]{border-color:#8770e6;color:#6140d3;background:#e9e4ff}
+.lessonDemo:not(.playing) .tone.doneStep{background:#def7ef;color:#12775e;border-color:#b1e4d4}
+.tone.sounding{background:var(--pur);color:white;border-color:var(--pur);box-shadow:0 2px 7px #7057df40}
+.lesson .tools #msg{position:static;transform:none;flex:1}
+.lesson .tools .group,.lesson .tools .switch{flex-shrink:0}
+@media(max-width:1140px){
+  .lessonDemo:has(.demoStep:nth-child(6)):has(small) .noteStrip{padding-bottom:14px}
+  .lessonDemo:has(.demoStep:nth-child(6)) small{top:calc(100% - 3px)}
+}
+@media(max-width:1000px){
+  .lessonSpread{grid-template-columns:56% 44%}
+  .lessonText{padding-block:15px}
+  .lessonText h2{font-size:19px;margin:7px 0}
+  .lessonText p{font-size:14px;line-height:1.7}
+  .lesson .scene .staff{width:84%}
+  .lessonDemo{gap:10px}.demoControls{gap:8px}
+  .demoControls .primary{padding-inline:10px;gap:5px}
+  .tone{min-width:38px;font-size:14px}
+}
+@media(max-width:900px){
+  .lessonPager{gap:6px}
+  .demoStep small{font-size:12px;padding:0 2px}
+  .lessonDemo{padding-block:9px}
+}
+@media(max-width:720px) and (min-height:541px),(max-width:540px) and (orientation:portrait){
+  .lessonTitle{margin:7px 0}
+  .lessonTitle h1{font-size:20px}
+  .lessonMenu{font-size:13px;padding:5px 7px;gap:4px}
+  .lessonSpread{display:block}
+  .lessonText{padding:9px 16px 3px}
+  .lessonHead{font-size:13px}
+  .lessonPager{font-size:12px}
+  .lessonPager button{height:31px;width:31px}
+  .lessonText h2{font-size:18px;margin:5px 0}
+  .lessonText p{line-height:1.55}
+  .lessonText p+p{margin-top:4px}
+  .lesson .scene{height:clamp(115px,15svh,175px);background-image:url('lake.svg');background-size:110% auto}
+  .lesson .scene .staff{height:76%}
+  .lesson .tag{top:1%;font-size:12px}
+  .lesson .playedInfo{bottom:2%;font-size:12px;padding:1px 8px}
+  .lessonDemo{flex-direction:column;gap:5px;padding-block:6px}
+  .lessonDemo:not(:has(select)):not(:has(.demoStep:nth-child(5))){flex-direction:row}
+  .demoControls{justify-content:center;gap:10px}
+  .demoControls .primary,.demoControls select{border-radius:9px;min-height:33px;font-size:13px;padding-block:4px}
+  .demoControls select{min-width:120px}
+  .noteStrip{width:100%}
+  .tone{height:32px;min-width:min(8.3vw,38px);font-size:13px;border-radius:8px}
+  .lesson .tools{padding:6px 0 8px;gap:5px}
+  .lesson .tools #msg{flex:0 0 100%}
+  .lesson .board{height:clamp(113px,16svh,177px)}
+  body:has(.lesson){padding-bottom:5px}
+}
+@media(max-width:380px){
+  .lessonText{padding:9px 12px 3px}
+  .lessonText h2{font-size:16px}
+  .lessonText p{font-size:13px}
+  .lessonTitle .group{gap:6px}
+  .lessonHead{font-size:12px}.lessonPager{gap:4px}
+  .lessonMenu svg:first-child,.lesson .tool svg{display:none}
+  .lessonTitle h1{font-size:18px}
+  .tone{font-size:12px}
+}
+@media(max-width:720px) and (max-height:790px) and (orientation:portrait){
+  .lessonTitle{margin:7px 0}
+  .lesson .scene{height:110px}
+  .lessonText p{font-size:13px;line-height:1.5}
+  .lessonDemo{padding-block:6px;gap:5px}
+  .lesson .tools{padding-block:5px;gap:4px}
+  .lesson .board{height:115px}
+  body:has(.lesson) .brand{height:45px}
+  body:has(.lesson) nav{height:37px}
+}
+
+@media(orientation:landscape) and (max-height:540px){
+  .lessonMenu{font-size:12px;padding:4px 8px}
+  .lessonSpread{grid-template-columns:64% 36%;min-height:0}
+  .lessonText{padding:4px 0 5px 12px}
+  .lessonHead{font-size:12px}
+  .lessonPager{font-size:12px}
+  .lessonPager button{height:25px;width:25px}
+  .lessonText h2{font-size:15px;margin:2px 0}
+  .lessonText p{font-size:12px;line-height:1.4}
+  .lessonText p+p{margin-top:3px}
+  .lesson .scene .staff{height:80%;width:90%}
+  .lesson .scene{background-size:100% 100%,100% 10vw}
+  .lesson .tag{left:auto;top:2%}
+  .lesson .playedInfo{bottom:2%;right:auto;font-size:11px;flex-direction:row;padding:1px 6px;gap:8px}
+  .lessonDemo{padding-block:3px;gap:6px}
+  .demoControls .primary,.demoControls select{min-height:28px;font-size:12px;padding:3px 6px;gap:4px}
+  .tone{height:27px;min-width:32px;font-size:12px;border-radius:7px}
+  .lesson .board{height:clamp(80px,calc(100dvh - 315px),158px)}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:740px){
+  .lessonText h2{font-size:14px}
+  .lessonText{padding-left:8px}
+  .lessonText p{line-height:1.32}
+  .lesson .tools .tool svg,.demoControls .primary svg{display:none}
+  .demoControls{gap:4px}
+  .tone{min-width:29px}
+}
+
+@media(orientation:landscape) and (min-width:540px) and (max-height:370px){
+  #app:has(.lesson){position:relative}
+  .lessonTitle{position:absolute;top:0;right:5px;width:calc(36% - 10px);z-index:1;gap:4px}
+  .lessonTitle h1,.lessonTitle .btn svg,.lessonMenu svg:first-child{display:none}
+  .lessonTitle .lessonMenu{gap:1px}
+  .lesson .scene{margin-top:35px}
+  .lessonText{padding-block:3px}
+  .lesson .tools{min-height:33px;padding-block:2px}
+  .lessonDemo{padding-block:2px}
+  .lesson .board{height:78px}
+  .lesson .white{padding-bottom:8px}
+}
+@media(orientation:portrait) and (max-height:710px){
+  .lesson .scene{height:99px}
+  .lessonTitle{margin-block:4px}
+  .lesson .board{height:108px}
+  .lessonText h2{margin:3px 0}
+  .lessonText p+p{margin-top:2px}
+  .lessonText{padding-block:6px 2px}
+  .lesson .white{padding-bottom:12px}
+  .lesson .black{padding-bottom:14px}
+}
+
+/* One stable column per pitch, shared by notation, name and pointer target. */
+.lesson .scaleSpread{grid-template-columns:43% minmax(0,1fr);border-bottom:1px solid var(--line);min-height:clamp(300px,39vh,381px)}
+.lesson .scaleScene{height:auto;flex-direction:column;gap:10px;padding:20px var(--pad);margin:0;min-width:0;
+  background:linear-gradient(to right,#fff,transparent 13%),linear-gradient(#fff 35%,#ffffffcc),url('lake.svg') center bottom/100% auto no-repeat}
+.scaleScene .lessonDemo{background:none;border:0;width:100%;padding:0;flex-direction:row;justify-content:space-between;gap:6px}
+.scaleScene .noteStrip{display:none}
+.scaleInfo{display:flex;gap:8px;align-items:center}
+.scaleScene .scaleInfo :is(.tag,.playedInfo){position:static;font-size:13px;letter-spacing:0;line-height:1.55;white-space:nowrap}
+.scaleScene .scaleInfo .playedInfo{padding:3px 6px;background:#f2efff;font-weight:500}
+.scaleStaff{width:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom;overflow:hidden;pointer-events:none}
+.scaleNote{color:#303449;cursor:pointer;outline:none;pointer-events:auto}
+.scaleNote .noteArea{fill:transparent;pointer-events:all}
+.scaleNote:focus-visible .noteArea{stroke:var(--pur);stroke-width:2.5px}
+@media(hover:hover){.scaleNote:hover .noteArea{fill:#8767e918}}
+.scaleStaff .tone{font:600 19px 'Segoe UI',sans-serif;fill:currentColor;color:inherit}
+.scaleNote.target{color:#6941db}
+.scaleNote.target .noteArea{fill:#8d6dfe24}
+.scaleNote.played{color:#148365}
+.scaleNote.miss{color:#c83352}
+.scaleNote.miss .noteArea{fill:#ff698731}
+.scaleNote.sounding{color:#006a50}
+.scaleNote.sounding .noteArea{fill:#44dbb861}
+.scaleGap{color:#676782;font-weight:550;font-size:17px;fill:currentColor}
+.scaleGap path{stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;opacity:.7}
+.scaleGap.semitone{color:#077a61;font-weight:700}
+.scaleGap.augmented{color:#9f5016;font-weight:650}
+@media(max-width:1100px){
+  .scaleInfo{gap:1px;flex-direction:column}
+  .scaleScene .scaleInfo :is(.tag,.playedInfo){font-size:12px;line-height:1.35;padding:1px 4px}
+  .scaleStaff .tone{font-size:22px}
+  .scaleGap{font-size:20px}
+}
+@media(max-width:900px){
+  .lesson .scaleScene{padding-inline:16px}
+  .scaleSpread .lessonHead{font-size:13px}
+  .scaleSpread .lessonPager{gap:5px;font-size:12px}
+  .scaleStaff .tone{font-size:24px}
+  .scaleGap{font-size:22px}
+}
+@media(max-width:720px) and (min-height:541px),(max-width:540px) and (orientation:portrait){
+  .lesson .scaleScene{gap:4px;padding:8px 10px 10px;background:linear-gradient(#fff 45%,#f6f5ff)}
+  .scaleScene .lessonDemo{padding:0 3px}
+  .scaleInfo{min-width:0}
+  .scaleScene .demoControls{gap:6px}
+  .scaleScene .demoControls select{min-width:0}
+  .scaleStaff{max-width:460px}
+}
+@media(max-width:380px){
+  .scaleStaff .tone{font-size:26px}
+  .scaleGap{font-size:24px}
+  .scaleScene .demoControls .primary,.scaleScene .demoControls select{font-size:12px;padding-inline:5px}
+  .scaleScene .scaleInfo :is(.tag,.playedInfo){font-size:11px;padding-inline:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .lesson .scaleSpread{grid-template-columns:49% minmax(0,1fr);min-height:0}
+  .lesson .scaleScene{padding:5px 9px;gap:2px}
+  .scaleScene .scaleInfo :is(.tag,.playedInfo){font-size:11px}
+  .scaleScene .lessonDemo{padding:0;flex-direction:row}
+  .scaleStaff{max-width:clamp(260px,calc(240dvh - 574px),445px)}
+  .lesson .scaleSpread .lessonText{padding-right:3px}
+  .lesson .scaleSpread .lessonHead{gap:3px}
+  .lesson .scaleSpread .lessonPager{gap:4px}
+}
+@media(max-width:620px) and (orientation:landscape),(max-width:340px){
+  .scaleScene .demoControls .primary svg{display:none}
+  .scaleScene .scaleInfo .tag{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:370px) and (min-width:540px){
+  .lesson .scaleScene{padding-top:34px}
+  .lesson .scaleSpread .lessonHead{font-size:11px}
+  .lesson .scaleSpread .lessonPager button{width:22px}
+}
 
 
 

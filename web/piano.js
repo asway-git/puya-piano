@@ -23,15 +23,17 @@ function sampleBuffer(root){
   }
   return samples.get(root)
 }
-function pianoVoice(n,sample,start,count=1){
+function pianoVoice(n,sample,start,count=1,release){
   const src=ac.createBufferSource(),gain=ac.createGain();
   src.buffer=sample.buffer;
   src.playbackRate.value=2**((n-Math.round(n/3)*3)/12);
   gain.gain.setValueAtTime(.88/Math.sqrt(count),start);
-  gain.gain.setTargetAtTime(0,start+.58,.32);
+  if(release==null)gain.gain.setTargetAtTime(0,start+.58,.32);
+  else gain.gain.setTargetAtTime(0,release,.025);
   src.connect(gain).connect(master);
   src.start(start,sample.offset);
-  return {gain,src}
+  if(release!=null)src.stop(release+.15);
+  return {gain,src,release}
 }
 function quiet(v,t=ac.currentTime){
   if(v.gain.gain.cancelAndHoldAtTime)v.gain.gain.cancelAndHoldAtTime(t);
