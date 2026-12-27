@@ -1,0 +1,14 @@
+/sites/
+/tools/packages/
+/tools/*.png
+/谱芽.html
+/谱芽-静态网站.zip
+node_modules/
+.env
+.env.*
+/*.json
+/*.musicxml
+/*.mxl
+/*.xml
+Thumbs.db
+.DS_Store
